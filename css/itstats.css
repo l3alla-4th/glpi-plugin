@@ -1,0 +1,56 @@
+/* IT Statistics Plugin Styles */
+.itstats-dashboard {
+  padding: 20px;
+}
+
+.itstats-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -10px;
+}
+
+.itstats-col {
+  flex: 1;
+  min-width: 300px;
+  padding: 10px;
+}
+
+.itstats-card {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+}
+
+.itstats-card-header {
+  background: #f8f9fa;
+  border-bottom: 1px solid #ddd;
+  padding: 15px 20px;
+  font-weight: bold;
+}
+
+.itstats-card-body {
+  padding: 20px;
+}
+
+.itstats-filter-form {
+  background: #f8f9fa;
+  padding: 15px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+}
+
+.itstats-filter-form table {
+  width: 100%;
+}
+
+.itstats-filter-form td {
+  padding: 5px 10px;
+}
+
+@media (max-width: 768px) {
+  .itstats-col {
+    min-width: 100%;
+  }
+}

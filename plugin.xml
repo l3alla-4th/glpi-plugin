@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+   <name>IT Team Statistics</name>
+   <key>itstats</key>
+   <state>stable</state>
+   <logo></logo>
+   <description>
+      <short>
+         <en>Advanced statistics and charts for IT team ticket management</en>
+      </short>
+      <long>
+         <en>This plugin provides comprehensive statistics and visual charts for analyzing IT support tickets. Features include ticket status distribution, technician performance metrics, timeline analysis, category breakdowns, and priority distributions with interactive filtering capabilities.</en>
+      </long>
+   </description>
+   <homepage>https://github.com/yourname/glpi-itstats</homepage>
+   <download>https://github.com/yourname/glpi-itstats/releases</download>
+   <issues>https://github.com/yourname/glpi-itstats/issues</issues>
+   <readme>https://github.com/yourname/glpi-itstats/blob/main/README.md</readme>
+   <authors>
+      <author>Your Name</author>
+   </authors>
+   <versions>
+      <version>
+         <num>1.0.0</num>
+         <compatibility>
+            <min>10.0.0</min>
+            <max>10.1.99</max>
+         </compatibility>
+         <download_url>https://github.com/yourname/glpi-itstats/archive/v1.0.0.zip</download_url>
+      </version>
+   </versions>
+   <langs>
+      <lang>en_GB</lang>
+      <lang>en_US</lang>
+   </langs>
+   <license>GPL v2+</license>
+   <tags>
+      <en>
+         <tag>statistics</tag>
+         <tag>charts</tag>
+         <tag>reporting</tag>
+         <tag>tickets</tag>
+         <tag>analytics</tag>
+      </en>
+   </tags>
+   <screenshots>
+      <screenshot>https://raw.githubusercontent.com/yourname/glpi-itstats/main/screenshots/dashboard.png</screenshot>
+   </screenshots>
+</root>
