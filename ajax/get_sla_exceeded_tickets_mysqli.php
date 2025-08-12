@@ -57,12 +57,11 @@ try {
             t.date,
             t.status,
             CASE 
-                WHEN t.type = 1 THEN 'Incident'
-                WHEN t.type = 2 THEN 'Demande'
-                WHEN t.type = 3 THEN 'Projet'
-                WHEN t.type = 4 THEN 'Demande Evolution'
-                WHEN t.type = 5 THEN 'Demande Assistance'
-                WHEN t.type = 6 THEN 'Non Renseigne'
+                WHEN t.type = 1 THEN 'Demande d\'evolution'
+                WHEN t.type = 2 THEN 'Demande d\'assistance'
+                WHEN t.type = 4 THEN '---'
+                WHEN t.type = 6 THEN 'Incident'
+                WHEN t.type = 7 THEN 'Projet'
                 ELSE 'Autre'
             END as type_name
         FROM glpi_tickets t
@@ -71,9 +70,9 @@ try {
         WHERE $where
         AND COALESCE(CONCAT(u.firstname, ' ', u.realname), u.name, 'Unknown') = ?
         AND (
-            (t.type = 1 AND DATEDIFF(NOW(), t.date) > $incident_sla) OR
-            (t.type = 5 AND DATEDIFF(NOW(), t.date) > $assistance_sla) OR
-            (t.type = 4 AND DATEDIFF(NOW(), t.date) > $evolution_sla)
+            (t.type = 6 AND DATEDIFF(NOW(), t.date) > $incident_sla) OR
+            (t.type = 2 AND DATEDIFF(NOW(), t.date) > $assistance_sla) OR
+            (t.type = 1 AND DATEDIFF(NOW(), t.date) > $evolution_sla)
         )
         ORDER BY t.date ASC
         LIMIT 10

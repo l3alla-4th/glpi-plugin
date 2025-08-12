@@ -2,12 +2,11 @@
 
 class PluginItstatsStats extends CommonGLPI {
     // Ticket type constants
-    const TYPE_INCIDENT = 1;
-    const TYPE_DEMANDE = 2;
-    const TYPE_PROJET = 3;
-    const TYPE_EVOLUTION = 4;
-    const TYPE_ASSISTANCE = 5;
-    const TYPE_NON_RENSEIGNE = 6;
+    const TYPE_EVOLUTION = 1;      // Demande d'evolution
+    const TYPE_ASSISTANCE = 2;     // Demande d'assistance
+    const TYPE_NON_RENSEIGNE = 4;  // Non renseigné
+    const TYPE_INCIDENT = 6;       // Incident
+    const TYPE_PROJET = 7;         // Projet
 
     // Ticket status constants
     const STATUS_NEW = 1;
@@ -19,12 +18,11 @@ class PluginItstatsStats extends CommonGLPI {
 
     // Arrays for type and status mapping
     private static $typeNames = [
+        self::TYPE_EVOLUTION => 'Demande d\'evolution',
+        self::TYPE_ASSISTANCE => 'Demande d\'assistance',
+        self::TYPE_NON_RENSEIGNE => '---',
         self::TYPE_INCIDENT => 'Incident',
-        self::TYPE_DEMANDE => 'Demande',
-        self::TYPE_PROJET => 'Projet',
-        self::TYPE_EVOLUTION => 'Demande Evolution',
-        self::TYPE_ASSISTANCE => 'Demande Assistance',
-        self::TYPE_NON_RENSEIGNE => 'Non Renseigne'
+        self::TYPE_PROJET => 'Projet'
     ];
 
     private static $statusNames = [
@@ -1628,15 +1626,14 @@ class PluginItstatsStats extends CommonGLPI {
                 SELECT 
                     COALESCE(CONCAT(u.firstname, ' ', u.realname), u.name, 'Unknown') as technician_name,
                     COUNT(DISTINCT t.id) as total_tickets,
-                    SUM(CASE WHEN t.type = 1 THEN 1 ELSE 0 END) as incident_count,
-                    SUM(CASE WHEN t.type = 2 THEN 1 ELSE 0 END) as demande_count,
-                    SUM(CASE WHEN t.type = 3 THEN 1 ELSE 0 END) as projet_count,
-                    SUM(CASE WHEN t.type = 4 THEN 1 ELSE 0 END) as evolution_count,
-                    SUM(CASE WHEN t.type = 5 THEN 1 ELSE 0 END) as assistance_count,
-                    SUM(CASE WHEN t.type = 6 THEN 1 ELSE 0 END) as non_renseigne_count,
-                    SUM(CASE WHEN t.type = 1 AND DATEDIFF(NOW(), t.date) > $incident_sla THEN 1 ELSE 0 END) as incident_sla_exceeded,
-                    SUM(CASE WHEN t.type = 5 AND DATEDIFF(NOW(), t.date) > $assistance_sla THEN 1 ELSE 0 END) as assistance_sla_exceeded,
-                    SUM(CASE WHEN t.type = 4 AND DATEDIFF(NOW(), t.date) > $evolution_sla THEN 1 ELSE 0 END) as evolution_sla_exceeded,
+                    SUM(CASE WHEN t.type = " . self::TYPE_INCIDENT . " THEN 1 ELSE 0 END) as incident_count,
+                    SUM(CASE WHEN t.type = " . self::TYPE_EVOLUTION . " THEN 1 ELSE 0 END) as evolution_count,
+                    SUM(CASE WHEN t.type = " . self::TYPE_ASSISTANCE . " THEN 1 ELSE 0 END) as assistance_count,
+                    SUM(CASE WHEN t.type = " . self::TYPE_NON_RENSEIGNE . " THEN 1 ELSE 0 END) as non_renseigne_count,
+                    SUM(CASE WHEN t.type = " . self::TYPE_PROJET . " THEN 1 ELSE 0 END) as projet_count,
+                    SUM(CASE WHEN t.type = " . self::TYPE_INCIDENT . " AND DATEDIFF(NOW(), t.date) > $incident_sla THEN 1 ELSE 0 END) as incident_sla_exceeded,
+                    SUM(CASE WHEN t.type = " . self::TYPE_ASSISTANCE . " AND DATEDIFF(NOW(), t.date) > $assistance_sla THEN 1 ELSE 0 END) as assistance_sla_exceeded,
+                    SUM(CASE WHEN t.type = " . self::TYPE_EVOLUTION . " AND DATEDIFF(NOW(), t.date) > $evolution_sla THEN 1 ELSE 0 END) as evolution_sla_exceeded,
                     (
                         SELECT t2.name 
                         FROM glpi_tickets t2 
@@ -1663,11 +1660,10 @@ class PluginItstatsStats extends CommonGLPI {
                     'technician' => $row['technician_name'],
                     'total_tickets' => (int)$row['total_tickets'],
                     'incident_count' => (int)$row['incident_count'],
-                    'demande_count' => (int)$row['demande_count'],
-                    'projet_count' => (int)$row['projet_count'],
                     'evolution_count' => (int)$row['evolution_count'],
                     'assistance_count' => (int)$row['assistance_count'],
                     'non_renseigne_count' => (int)$row['non_renseigne_count'],
+                    'projet_count' => (int)$row['projet_count'],
                     'incident_sla_exceeded' => (int)$row['incident_sla_exceeded'],
                     'assistance_sla_exceeded' => (int)$row['assistance_sla_exceeded'],
                     'evolution_sla_exceeded' => (int)$row['evolution_sla_exceeded'],
