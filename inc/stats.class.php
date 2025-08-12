@@ -1,9 +1,75 @@
 <?php
 
 class PluginItstatsStats extends CommonGLPI {
-    
-    static function getTypeName($nb = 0) {
-        return __('IT Team Statistics', 'itstats');
+    // Ticket type constants
+    const TYPE_INCIDENT = 1;
+    const TYPE_DEMANDE = 2;
+    const TYPE_PROJET = 3;
+    const TYPE_EVOLUTION = 4;
+    const TYPE_ASSISTANCE = 5;
+    const TYPE_NON_RENSEIGNE = 6;
+
+    // Ticket status constants
+    const STATUS_NEW = 1;
+    const STATUS_ASSIGNED = 2;
+    const STATUS_PLANNED = 3;
+    const STATUS_PENDING = 4;
+    const STATUS_RESOLVED = 5;
+    const STATUS_CLOSED = 6;
+
+    // Arrays for type and status mapping
+    private static $typeNames = [
+        self::TYPE_INCIDENT => 'Incident',
+        self::TYPE_DEMANDE => 'Demande',
+        self::TYPE_PROJET => 'Projet',
+        self::TYPE_EVOLUTION => 'Demande Evolution',
+        self::TYPE_ASSISTANCE => 'Demande Assistance',
+        self::TYPE_NON_RENSEIGNE => 'Non Renseigne'
+    ];
+
+    private static $statusNames = [
+        self::STATUS_NEW => 'Nouveau',
+        self::STATUS_ASSIGNED => 'En cours (attribué)',
+        self::STATUS_PLANNED => 'En cours (planifié)',
+        self::STATUS_PENDING => 'En attente',
+        self::STATUS_RESOLVED => 'Résolu',
+        self::STATUS_CLOSED => 'Clôturé'
+    ];
+
+    /**
+     * Get type name from type ID
+     */
+    public static function getTypeName($type) {
+        return self::$typeNames[$type] ?? 'Autre';
+    }
+
+    /**
+     * Get status name from status ID
+     */
+    public static function getStatusName($status) {
+        return self::$statusNames[$status] ?? 'Autre';
+    }
+
+    /**
+     * Get array of open ticket statuses
+     */
+    public static function getOpenStatuses() {
+        return [
+            self::STATUS_NEW,
+            self::STATUS_ASSIGNED,
+            self::STATUS_PLANNED,
+            self::STATUS_PENDING
+        ];
+    }
+
+    /**
+     * Get array of closed ticket statuses
+     */
+    public static function getClosedStatuses() {
+        return [
+            self::STATUS_RESOLVED,
+            self::STATUS_CLOSED
+        ];
     }
     
     static function getMenuName() {
@@ -25,8 +91,10 @@ class PluginItstatsStats extends CommonGLPI {
     static function getTicketsByStatus($start_date = '', $end_date = '') {
         global $DB;
         try {
-            // Only include tickets with status 1, 2, 3, or 4
-            $where = "t.status IN (1,2,3,4)";
+            // Only include open tickets
+            $open_statuses = implode(',', self::getOpenStatuses());
+            $where = "t.status IN ($open_statuses)";
+            
             if (!empty($start_date)) {
                 $safe_start = addslashes($start_date . ' 00:00:00');
                 $where .= " AND t.date >= '$safe_start'";
@@ -35,25 +103,21 @@ class PluginItstatsStats extends CommonGLPI {
                 $safe_end = addslashes($end_date . ' 23:59:59');
                 $where .= " AND t.date <= '$safe_end'";
             }
+            
             $query = "SELECT t.status, COUNT(t.id) as count FROM glpi_tickets t WHERE $where GROUP BY t.status ORDER BY count DESC";
             $result = $DB->request($query);
-            $status_labels = [
-                1 => 'Nouveau',
-                2 => 'En cours (attribué)',
-                3 => 'En cours (planifié)',
-                4 => 'En attente'
-            ];
+            
             $data = [];
             foreach ($result as $row) {
-                $label = isset($status_labels[$row['status']]) ? $status_labels[$row['status']] : $row['status'];
                 $data[] = [
-                    'status' => $label,
+                    'status' => self::getStatusName($row['status']),
                     'count' => (int)$row['count'],
                     'status_code' => $row['status']
                 ];
             }
             return $data;
         } catch (Exception $e) {
+            error_log("GLPI IT Stats Plugin - Error in getTicketsByStatus: " . $e->getMessage());
             return [];
         }
     }
@@ -510,9 +574,10 @@ class PluginItstatsStats extends CommonGLPI {
      */
     static function getOpenTicketsByType($start_date = '', $end_date = '') {
         global $DB;
-        $types = [1 => 'Incident', 2 => 'Demande', 3 => 'Information', 4 => 'Tâche', 5 => 'Projet'];
         try {
-            $where = "t.status IN (1,2,3,4)";
+            $open_statuses = implode(',', self::getOpenStatuses());
+            $where = "t.status IN ($open_statuses)";
+            
             if (!empty($start_date)) {
                 $safe_start = addslashes($start_date . ' 00:00:00');
                 $where .= " AND t.date >= '$safe_start'";
@@ -521,13 +586,14 @@ class PluginItstatsStats extends CommonGLPI {
                 $safe_end = addslashes($end_date . ' 23:59:59');
                 $where .= " AND t.date <= '$safe_end'";
             }
+            
             $query = "SELECT t.type, COUNT(t.id) as count FROM glpi_tickets t WHERE $where GROUP BY t.type ORDER BY count DESC";
             $result = $DB->request($query);
+            
             $data = [];
             foreach ($result as $row) {
-                $label = isset($types[$row['type']]) ? $types[$row['type']] : 'Autre';
                 $data[] = [
-                    'type' => $label,
+                    'type' => self::getTypeName($row['type']),
                     'count' => (int)$row['count']
                 ];
             }
@@ -1237,7 +1303,7 @@ class PluginItstatsStats extends CommonGLPI {
         try {
             $where_conditions = [];
             
-            // Filtre par date d'ouverture
+            // Date filters
             if (!empty($start_date)) {
                 $safe_start = addslashes($start_date . ' 00:00:00');
                 $where_conditions[] = "t.date >= '$safe_start'";
@@ -1247,22 +1313,20 @@ class PluginItstatsStats extends CommonGLPI {
                 $where_conditions[] = "t.date <= '$safe_end'";
             }
             
-            // Filtre par statut
-            if (!empty($status_filter)) {
-                if ($status_filter === 'open') {
-                    $where_conditions[] = "t.status IN (1,2,3,4)";
-                } elseif ($status_filter === 'closed') {
-                    $where_conditions[] = "t.status IN (5,6)";
-                } else {
-                    $where_conditions[] = "t.status = $status_filter";
-                }
+            // Status filter
+            if ($status_filter === 'open') {
+                $where_conditions[] = "t.status IN (1,2,3,4)";
+            } elseif ($status_filter === 'closed') {
+                $where_conditions[] = "t.status IN (5,6)";
+            } elseif (!empty($status_filter)) {
+                $where_conditions[] = "t.status = $status_filter";
             }
             
             $where_clause = !empty($where_conditions) ? "WHERE " . implode(" AND ", $where_conditions) : "";
             
             // Récupérer les délais SLA configurés
             $sla_delays = self::getSLADelays();
-            $incident_sla = $sla_delays['incident'] ?? 1; // Délai SLA pour incidents (en jours)
+            $incident_sla = $sla_delays['incident'] ?? 1; // Changed from incident_delay to incident
             
             $query = "SELECT 
                         CASE 
