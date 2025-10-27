@@ -1,12 +1,8 @@
 <?php
-// AJAX endpoint with mysqli connection
-header('Content-Type: application/json');
+// Include GLPI configuration
+include ('../../../inc/includes.php');
 
-// Configuration de la base de données
-$host = 'localhost';
-$dbname = 'glpi';
-$username = 'root';
-$password = '';
+header('Content-Type: application/json');
 
 // Récupérer les paramètres
 $technician = $_GET['technician'] ?? '';
@@ -20,28 +16,23 @@ if (empty($technician)) {
 }
 
 try {
-    // Connexion à la base de données
-    $mysqli = new mysqli($host, $username, $password, $dbname);
-    
-    if ($mysqli->connect_error) {
-        throw new Exception("Connection failed: " . $mysqli->connect_error);
-    }
-    
-    $mysqli->set_charset("utf8");
+    global $DB;
     
     // Récupérer les délais SLA depuis la base de données
     $sla_query = "SELECT incident_delay, assistance_delay, evolution_delay FROM glpi_plugin_itstats_sla_delays LIMIT 1";
-    $sla_result = $mysqli->query($sla_query);
+    $sla_result = $DB->request($sla_query);
     
     $incident_sla = 1;
     $assistance_sla = 1;
     $evolution_sla = 1;
     
-    if ($sla_result && $sla_result->num_rows > 0) {
-        $sla_row = $sla_result->fetch_assoc();
-        $incident_sla = $sla_row['incident_delay'] ?? 1;
-        $assistance_sla = $sla_row['assistance_delay'] ?? 1;
-        $evolution_sla = $sla_row['evolution_delay'] ?? 1;
+    if (count($sla_result)) {
+        foreach ($sla_result as $sla_row) {
+            $incident_sla = $sla_row['incident_delay'] ?? 1;
+            $assistance_sla = $sla_row['assistance_delay'] ?? 1;
+            $evolution_sla = $sla_row['evolution_delay'] ?? 1;
+            break;
+        }
     }
     
     // Construire la requête
@@ -66,12 +57,11 @@ try {
             t.date,
             t.status,
             CASE 
-                WHEN t.type = 1 THEN 'Incident'
-                WHEN t.type = 2 THEN 'Demande'
-                WHEN t.type = 3 THEN 'Projet'
-                WHEN t.type = 4 THEN 'Demande Evolution'
-                WHEN t.type = 5 THEN 'Demande Assistance'
-                WHEN t.type = 6 THEN 'Non Renseigne'
+                WHEN t.type = 1 THEN 'Demande d\'evolution'
+                WHEN t.type = 2 THEN 'Demande d\'assistance'
+                WHEN t.type = 4 THEN '---'
+                WHEN t.type = 6 THEN 'Incident'
+                WHEN t.type = 7 THEN 'Projet'
                 ELSE 'Autre'
             END as type_name
         FROM glpi_tickets t
@@ -80,37 +70,22 @@ try {
         WHERE $where
         AND COALESCE(CONCAT(u.firstname, ' ', u.realname), u.name, 'Unknown') = ?
         AND (
-            (t.type = 1 AND DATEDIFF(NOW(), t.date) > $incident_sla) OR
-            (t.type = 5 AND DATEDIFF(NOW(), t.date) > $assistance_sla) OR
-            (t.type = 4 AND DATEDIFF(NOW(), t.date) > $evolution_sla)
+            (t.type = 6 AND DATEDIFF(NOW(), t.date) > $incident_sla) OR
+            (t.type = 2 AND DATEDIFF(NOW(), t.date) > $assistance_sla) OR
+            (t.type = 1 AND DATEDIFF(NOW(), t.date) > $evolution_sla)
         )
         ORDER BY t.date ASC
         LIMIT 10
     ";
     
-    // Préparer et exécuter la requête
-    $stmt = $mysqli->prepare($query);
-    
-    if (!$stmt) {
-        throw new Exception("Prepare failed: " . $mysqli->error);
-    }
-    
-    // Ajouter le technicien aux paramètres
+    // Add technician to parameters
     $params[] = $technician;
     
-    // Lier les paramètres
-    $types = str_repeat('s', count($params));
-    $stmt->bind_param($types, ...$params);
+    // Execute query using GLPI's DB class
+    $result = $DB->request($query, $params);
     
-    // Exécuter la requête
-    if (!$stmt->execute()) {
-        throw new Exception("Execute failed: " . $stmt->error);
-    }
-    
-    $result = $stmt->get_result();
     $data = [];
-    
-    while ($row = $result->fetch_assoc()) {
+    foreach ($result as $row) {
         $data[] = [
             'id' => (int)$row['id'],
             'name' => $row['ticket_name'],
@@ -118,9 +93,6 @@ try {
             'date' => $row['date']
         ];
     }
-    
-    $stmt->close();
-    $mysqli->close();
     
     echo json_encode($data);
     
